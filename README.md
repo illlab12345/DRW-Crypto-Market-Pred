@@ -1,142 +1,139 @@
-# 加密货币市场预测竞赛解决方案
+# Crypto Market Prediction Competition Solution
 
-## 项目概述
-https://www.kaggle.com/competitions/drw-crypto-market-prediction
-本项目是针对加密货币市场预测的金融量化竞赛，通过机器学习算法推断加密货币在未来特定时间窗口的收益情况。这是一个典型的回归预测问题，采用Pearson相关系数作为核心评价指标，以衡量预测值与实际值的拟合优度。
+## Project Overview
+This project is a quantitative finance competition focused on crypto market prediction, which uses machine learning algorithms to infer the return of cryptocurrencies within a specific future time window. It is a typical regression prediction problem, employing the Pearson correlation coefficient as the core evaluation metric to measure the goodness of fit between predicted values and actual values.
+The competition link: https://www.kaggle.com/competitions/drw-crypto-market-prediction
 
-## 项目结构
 
+## Project Structure
 ```
 code/
-├── Stacking.ipynb      # 模型集成实现
-├── model_lgbimp.ipynb  # LightGBM模型实现
-├── model_linear.ipynb  # 线性回归模型实现
-├── model_tree.ipynb    # XGBoost树模型实现
-└── README.md           # 项目文档
+├── Stacking.ipynb      # Model ensemble implementation
+├── model_lgbimp.ipynb  # LightGBM model implementation
+├── model_linear.ipynb  # Linear regression model implementation
+├── model_tree.ipynb    # XGBoost tree model implementation
+└── README.md           # Project documentation
 ```
 
-## 技术栈
 
-- **编程语言**: Python
-- **核心库**:
-  - pandas: 数据处理与分析
-  - numpy: 数值计算
-  - scikit-learn: 机器学习算法实现
-  - LightGBM: 梯度提升树模型
-  - XGBoost: 高性能梯度提升树模型
-  - scipy: 科学计算（包括相关系数计算）
+## Tech Stack
+- **Programming Language**: Python
+- **Core Libraries**:
+  - pandas: Data processing and analysis
+  - numpy: Numerical computation
+  - scikit-learn: Machine learning algorithm implementation
+  - LightGBM: Gradient boosting tree model
+  - XGBoost: High-performance gradient boosting tree model
+  - scipy: Scientific computing (including correlation coefficient calculation)
 
-## 数据集介绍
 
-数据集来源于DRW加密货币市场预测竞赛，包含以下关键内容：
+## Dataset Introduction
+The dataset is from the DRW Crypto Market Prediction Competition, including the following key contents:
+- **Market Microstructure Features**: bid_qty, ask_qty, buy_qty, sell_qty, volume
+- **Anonymous Features**: 780 features from X1 to X780
+- **Target Variable**: label (future return)
+- **Data Scale**: The training set contains 525,886 records and 785 features
 
-- **市场微观结构特征**: bid_qty、ask_qty、buy_qty、sell_qty、volume
-- **匿名特征**: X1至X780共780个特征
-- **目标变量**: label（未来收益）
-- **数据规模**: 训练集包含525,886条记录，785个特征
 
-## 实现方法
+## Implementation Methods
 
-### 1. 数据预处理与优化
+### 1. Data Preprocessing and Optimization
 
-#### 内存优化
-
-实现了高效的数据类型优化函数，通过下转数值类型显著减少内存占用：
-
+#### Memory Optimization
+An efficient data type optimization function is implemented to significantly reduce memory usage by downcasting numerical types:
 ```python
 def reduce_memory_usage(df):
-    """通过下转数值列类型优化DataFrame内存使用"""
-    # 通过将float64转为float32或float16减少内存占用
-    # 优化效果：训练集从3.08GB降至0.77GB（减少74.9%）
+    """Optimize DataFrame memory usage by downcasting numerical column types"""
+    # Reduce memory usage by converting float64 to float32 or float16
+    # Optimization effect: Training set reduced from 3.08GB to 0.77GB (74.9% reduction)
 ```
 
-#### 数据清洗
+#### Data Cleaning
+- Missing value handling: 0-filling or median-filling strategy
+- Outlier handling: Replace infinite values to ensure numerical stability
 
-- 处理缺失值：使用0填充或中位数填充策略
-- 异常值处理：替换无穷值，确保数值稳定
 
-### 2. 特征工程
+### 2. Feature Engineering
+A rich set of features driven by market microstructure theory is designed:
 
-设计了丰富的基于市场微观结构理论的特征：
+#### Order Flow Features
+- Net order flow and standardized metrics
+- Order flow imbalance measures
+- Buy-sell pressure indicators
 
-#### 订单流特征
-- 净订单流与标准化指标
-- 订单流不平衡度量
-- 买卖压力指标
+#### Liquidity Depth Features
+- Total depth and depth imbalance
+- Relative bid-ask spread
+- Depth-to-volume ratio
 
-#### 流动性深度特征
-- 总深度与深度不平衡
-- 相对买卖价差
-- 深度与交易量比率
+#### Advanced Microstructure Features
+- Kyle Lambda price impact measure
+- Flow toxicity indicators
+- Trading information content
+- Market efficiency indicators
 
-#### 高级微观结构特征
-- Kyle Lambda价格冲击度量
-- 流动毒性指标
-- 交易信息含量
-- 市场效率指标
+#### Nonlinear Transformation and Interaction Features
+- Logarithmic, square, square root transformations
+- Feature crossing and interaction terms
+- Statistical aggregation features
 
-#### 非线性变换与交互特征
-- 对数、平方、平方根变换
-- 特征交叉与交互项
-- 统计聚合特征
 
-### 3. 模型设计
+### 3. Model Design
+Three complementary base models are implemented:
 
-实现了三种互补的基础模型：
+#### LightGBM Model
+- Efficient implementation based on gradient boosting decision trees
+- Strong feature importance analysis capability
+- Supports GPU acceleration and distributed training
 
-#### LightGBM模型
-- 基于梯度提升决策树的高效实现
-- 强大的特征重要性分析能力
-- 支持GPU加速和分布式训练
+#### Linear Regression Model
+- Captures linear relationships between features
+- Feature selection strategy based on correlation coefficients
+- Fast training speed and high interpretability
 
-#### 线性回归模型
-- 捕捉特征间的线性关系
-- 基于相关系数的特征选择策略
-- 训练速度快，可解释性强
+#### XGBoost Tree Model
+- GPU-optimized parameter settings
+- Deep tree structure to capture complex patterns
+- Regularization parameters to control overfitting
 
-#### XGBoost树模型
-- 针对GPU优化的参数设置
-- 深度树结构捕捉复杂模式
-- 正则化参数控制过拟合
 
-### 4. 验证与评估
+### 4. Validation and Evaluation
 
-#### 严格的交叉验证策略
+#### Rigorous Cross-Validation Strategy
 ```python
-# GroupKFold交叉验证（按月份分组）
+# GroupKFold cross-validation (grouped by month)
 gkf = GroupKFold(n_splits=n_folds)
-groups = train_df.month  # 按月份分组避免时间序列数据泄露
+groups = train_df.month  # Group by month to avoid time-series data leakage
 ```
+- Time-based grouped cross-validation to avoid data leakage
+- Evaluated using the competition's official metric (Pearson correlation coefficient)
+- Early stopping strategy to prevent overfitting
 
-- 按时间分组交叉验证，避免数据泄露
-- 使用竞赛官方指标Pearson相关系数评估
-- 早停策略防止过拟合
-
-#### 特征重要性分析
+#### Feature Importance Analysis
 ```python
-# 计算并分析特征重要性
+# Calculate and analyze feature importance
 imp = 0
 for model_ in models:
     imp += pd.DataFrame([model_.feature_name(), model_.feature_importance()]).T.set_index(0)
 ```
 
-### 5. 模型集成
 
-通过Stacking.ipynb实现模型集成策略，融合多个基础模型的预测结果，提高整体性能和稳定性。
-
-## 竞赛结果
-在1000+的队伍中脱颖而出，取得top7%的优异成绩
+### 5. Model Ensemble
+The model ensemble strategy is implemented via Stacking.ipynb, which fuses the prediction results of multiple base models to improve overall performance and stability.
 
 
-## 技术亮点
+## Competition Results
+Standing out among over 1,000 teams, we achieved an excellent result in the top 7%.
 
-1. **深度市场微观结构特征工程**：设计60+个理论驱动特征
-2. **高效内存优化**：减少74.9%内存占用
-3. **分组交叉验证**：按时间分组确保模型泛化能力
-4. **多模型融合**：结合不同类型模型的优势
-5. **特征重要性驱动优化**：基于模型反馈持续优化特征集
-6. **时间衰减加权**：适应市场动态变化
 
-## 总结
+## Technical Highlights
+1. **In-depth Market Microstructure Feature Engineering**: Designed over 60 theory-driven features
+2. **Efficient Memory Optimization**: Reduced memory usage by 74.9%
+3. **Grouped Cross-Validation**: Ensured model generalization by grouping by time
+4. **Multi-model Fusion**: Combined the advantages of different types of models
+5. **Feature Importance-driven Optimization**: Continuously optimized feature sets based on model feedback
+6. **Time Decay Weighting**: Adapted to dynamic market changes
 
-本解决方案通过系统化的方法，从数据预处理、特征工程到模型开发和集成，全面解决了加密货币收益预测问题。通过深入理解市场微观结构，结合强大的机器学习模型，实现了具有竞争力的预测性能。
+
+## Summary
+This solution comprehensively solves the crypto currency return prediction problem through a systematic approach, covering data preprocessing, feature engineering, model development and ensemble. By deeply understanding market microstructure and combining powerful machine learning models, we achieved competitive prediction performance.
